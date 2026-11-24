@@ -1,0 +1,239 @@
+@startuml Domino
+title Dominó - Diagrama de clases
+
+skinparam classAttributeIconSize 0
+
+package "Librería RMIMVC" {
+
+    interface IObservableRemoto {
+        + agregarObservador(o : IObservadorRemoto) : void
+        + removerObservador(o : IObservadorRemoto) : void
+        + notificarObservadores(obj : Object) : void
+    }
+
+    interface IObservadorRemoto {
+        + actualizar(observable : IObservableRemoto, o : Object) : void
+    }
+
+    abstract class ObservableRemoto {
+        - observadores : ArrayList<IObservadorRemoto>
+        + agregarObservador(o : IObservadorRemoto) : void
+        + removerObservador(o : IObservadorRemoto) : void
+        + notificarObservadores(obj : Object) : void
+    }
+
+    interface IControladorRemoto {
+        + setModeloRemoto(modeloRemoto : T) : void
+    }
+}
+
+package modelo {
+
+    interface IRemotePartida {
+        + agregarJugador(nombre : String) : boolean
+        + cerrar(controlador : IObservadorRemoto, nombre : String) : void
+        + iniciarPartida() : boolean
+        + jugarFicha(nombre : String, indiceFicha : int, izquierda : boolean) : boolean
+        + robarFicha(nombre : String) : boolean
+        + pasarTurno(nombre : String) : boolean
+        + guardarPartida(nombre : String) : void
+    }
+
+    class Partida <<Serializable>> {
+        - pozo : Pozo
+        - jugadores : ArrayList<Jugador>
+        - mesa : Mesa
+        - turnoActual : int
+        - pasesSeguidos : int
+        - iniciada : boolean
+        - terminada : boolean
+        - ganador : String
+        - ultimoMensaje : String
+        + Partida()
+        - notificar(evento : Evento, mensaje : String) : void
+        + agregarJugador(nombre : String) : boolean
+        + cerrar(controlador : IObservadorRemoto, nombre : String) : void
+        + iniciarPartida() : boolean
+        + jugarFicha(nombre : String, indiceFicha : int, izquierda : boolean) : boolean
+        + robarFicha(nombre : String) : boolean
+        + pasarTurno(nombre : String) : boolean
+        + guardarPartida(nombre : String) : void
+        - pasarAlSiguiente(mensaje : String) : void
+        - terminarPartida(nombreGanador : String, mensaje : String) : void
+        + indiceQuienEmpieza() : int
+        - jugadorDeTurno(nombre : String) : Jugador
+        - buscarJugador(nombre : String) : Jugador
+    }
+
+    class Jugador <<Serializable>> {
+        - nombre : String
+        - fichasJugador : ArrayList<Ficha>
+        + Jugador(nombre : String)
+        + agregarFicha(ficha : Ficha) : void
+        + quitarFicha(ficha : Ficha) : void
+        + vaciarMano() : void
+        + cantidadFichasJugador() : int
+        + fichasJugables(mesa : Mesa) : ArrayList<Ficha>
+    }
+
+    class Mesa <<Serializable>> {
+        - fichasEnMesa : ArrayList<Ficha>
+        - extremoIzquierda : Integer
+        - extremoDerecha : Integer
+        + Mesa()
+        + mesaVacia() : boolean
+        + iniciarMesa(ficha : Ficha) : void
+        + puedePonerPorDerecha(ficha : Ficha) : boolean
+        + puedePonerPorIzquierda(ficha : Ficha) : boolean
+        + colocarIzquierda(ficha : Ficha) : boolean
+        + colocarDerecha(ficha : Ficha) : boolean
+        + mostrarMesa() : String
+    }
+
+    class Pozo <<Serializable>> {
+        - fichas : ArrayList<Ficha>
+        + Pozo()
+        + robarFicha() : Ficha
+        + fichasPozo() : int
+    }
+
+    class Ficha <<Serializable>> {
+        - izquierdo : int
+        - derecho : int
+        + Ficha(izquierdo : int, derecho : int)
+        + mostrarFicha() : String
+        + sonIguales() : boolean
+        + tieneXnumero(numero : int) : boolean
+    }
+
+    class Ranking <<Serializable>> {
+        - victorias : HashMap<String, Integer>
+        + Ranking()
+        + sumarVictoria(nombre : String) : void
+        + getTop5() : ArrayList<String>
+    }
+
+    class Persistencia {
+        - {static} ARCHIVO_PARTIDA : String = "partida.ser"
+        - {static} ARCHIVO_RANKING : String = "ranking.ser"
+        + {static} guardarPartida(partida : Partida) : void
+        + {static} cargarPartida() : Partida
+        + {static} hayPartidaGuardada() : boolean
+        + {static} borrarPartida() : void
+        + {static} guardarRanking(ranking : Ranking) : void
+        + {static} cargarRanking() : Ranking
+        - {static} guardar(objeto : Object, ruta : String) : void
+        - {static} cargar(ruta : String) : Object
+    }
+
+    enum Evento {
+        CAMBIO_JUGADORES
+        INICIO_PARTIDA
+        CAMBIO_TURNO
+        FIN_PARTIDA
+        PARTIDA_GUARDADA
+    }
+}
+
+package controlador {
+
+    class Controlador {
+        - partida : IRemotePartida
+        - vista : IVista
+        - nombre : String
+        + Controlador(vista : IVista)
+        + setModeloRemoto(modeloRemoto : T) : void
+        + unirse(nombre : String) : boolean
+        + salir() : void
+        + empezarPartida() : void
+        + jugarFicha(indiceFicha : int, izquierda : boolean) : void
+        + robarFicha() : void
+        + pasarTurno() : void
+        + guardarPartida() : void
+        + esMiTurno() : boolean
+        + actualizar(modelo : IObservableRemoto, cambio : Object) : void
+        - errorDeConexion() : void
+    }
+}
+
+package vista {
+
+    interface IVista {
+        + setControlador(controlador : Controlador) : void
+        + iniciar() : void
+        + mostrarSala() : void
+        + mostrarPartida() : void
+        + mostrarFin() : void
+        + mostrarPartidaGuardada() : void
+        + mostrarMensaje(mensaje : String) : void
+        + mostrarError(error : String) : void
+    }
+
+    class VistaConsola {
+        - sc : Scanner
+        - controlador : Controlador
+        + setControlador(controlador : Controlador) : void
+        + iniciar() : void
+        - leerOpciones() : void
+        - jugarFicha(numero : int) : void
+        + pedirLado() : boolean
+        + mostrarSala() : void
+        + mostrarPartida() : void
+        + mostrarFin() : void
+        + mostrarPartidaGuardada() : void
+        + mostrarMensaje(mensaje : String) : void
+        + mostrarError(error : String) : void
+        - mostrarRanking() : void
+        - esNumero(texto : String) : boolean
+    }
+
+    class VistaFX {
+        - controlador : Controlador
+        - stage : Stage
+        - scene : Scene
+        + VistaFX()
+        + setControlador(controlador : Controlador) : void
+        + iniciar() : void
+        + mostrarSala() : void
+        + mostrarPartida() : void
+        - crearPantallaJuego() : void
+        - actualizarPantallaJuego() : void
+        - jugarFicha(indice : int, ficha : Ficha, mesa : Mesa) : void
+        + mostrarFin() : void
+        + mostrarPartidaGuardada() : void
+        + mostrarMensaje(mensaje : String) : void
+        + mostrarError(error : String) : void
+        - crearRanking() : VBox
+        - crearFichaNode(f : Ficha, w : double, h : double) : Pane
+        - crearPips(n : int, ox : double, w : double, h : double) : Pane
+    }
+}
+
+ObservableRemoto ..|> IObservableRemoto
+ObservableRemoto o-- "*" IObservadorRemoto : observadores
+IControladorRemoto --|> IObservadorRemoto
+
+IRemotePartida --|> IObservableRemoto
+Partida --|> ObservableRemoto
+Partida ..|> IRemotePartida
+Partida *-- "1" Mesa : mesa
+Partida *-- "1" Pozo : pozo
+Partida *-- "2..4" Jugador : jugadores
+Jugador o-- "*" Ficha : fichasJugador
+Mesa o-- "*" Ficha : fichasEnMesa
+Pozo o-- "*" Ficha : fichas
+Partida ..> Evento
+Partida ..> Persistencia
+Persistencia ..> Ranking
+
+Controlador ..|> IControladorRemoto
+Controlador --> "1" IRemotePartida : partida
+Controlador --> "1" IVista : vista
+Controlador ..> Evento
+
+VistaConsola ..|> IVista
+VistaFX ..|> IVista
+VistaConsola --> "1" Controlador : controlador
+VistaFX --> "1" Controlador : controlador
+
+@enduml

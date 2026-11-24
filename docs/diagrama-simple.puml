@@ -1,0 +1,67 @@
+@startuml DominoSimple
+title Dominó - MVC con Observer y RMI
+
+skinparam classAttributeIconSize 0
+hide empty members
+
+package vista {
+    interface IVista {
+        + mostrarPartida()
+        + mostrarMensaje(mensaje)
+    }
+    class VistaFX
+    class VistaConsola
+}
+
+package controlador {
+    class Controlador {
+        + jugarFicha(indice, izquierda)
+        + actualizar(modelo, evento)
+    }
+}
+
+package modelo {
+    interface IRemotePartida
+    class Partida {
+        + jugarFicha(nombre, indice, izquierda)
+        + robarFicha(nombre)
+        + pasarTurno(nombre)
+    }
+    class Mesa
+    class Pozo
+    class Jugador
+    class Ficha
+    class Persistencia
+    class Ranking
+}
+
+package "Librería RMIMVC" {
+    abstract class ObservableRemoto {
+        + notificarObservadores(evento)
+    }
+    interface IControladorRemoto
+}
+
+VistaFX ..|> IVista
+VistaConsola ..|> IVista
+
+IVista --> Controlador : jugarFicha()
+Controlador --> IRemotePartida : jugarFicha()
+ObservableRemoto ..> IControladorRemoto : actualizar(evento)
+Controlador --> IVista : mostrarPartida()
+
+Partida ..|> IRemotePartida
+Partida --|> ObservableRemoto
+Controlador ..|> IControladorRemoto
+
+Partida *-- "1" Mesa
+Partida *-- "1" Pozo
+Partida *-- "2..4" Jugador
+Jugador o-- "*" Ficha
+Mesa o-- "*" Ficha
+Pozo o-- "*" Ficha
+
+Partida ..> Persistencia
+Persistencia ..> Ranking
+
+@enduml
